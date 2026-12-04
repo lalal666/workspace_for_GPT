@@ -1,0 +1,9 @@
+Product Requirements Document · Lanchao Energy IoT
+微能量采集 PIR + 24GHz 双鉴存在传感器产品需求文档（PRD）
+PIR 门控雷达 · 三通道事件出口（本地广播 / 父节点 / 云端）· 触发角 120° / 保持角 150° · 微能量与 USB 双供能 · 光照四用途
+版本 v2.0
+2026-11-18
+状态：评审稿
+工程代号 PIR24-H
+事件总数 54
+属性 40 / 服务 11

@@ -1,0 +1,64 @@
+六、物模型：属性、事件、服务
+6.1 三件套结构
+类别 | 数量 | 要点 | 说明
+属性 | 40 | 存在与探测 11 / 电源 14 / 光照 7 / 安装与网络 8 | 读写属性 3 个（tRadarDelay、daylightMode、wWake），其余只读
+事件 | 54 | 六类：E1xx 存在 / E2xx 双鉴 / E3xx 能量 / E4xx 自检 / E5xx 运维 / E6xx 光照联动 | 逐条含定义与三通道配置，见第七章
+服务 | 11 | 配置类 6 / 校准安装类 3 / 诊断与安防 2 | 见 6.3
+6.2 属性清单（按分组，40 项）
+属性 | 类型 | 读写 | 上报 | 取值与说明
+存在与探测
+presenceState | enum | R | 变化+周期 | 0 无人 / 1 疑似有人 / 2 有人 / 3 微动
+actLevel | uint8 | R | 变化 | 1 静 / 2 微动 / 3 走动
+radarGate | enum | R | 变化 | 雷达门控状态：关闭 / 待延迟确认 / 扫描中
+rollbackCnt | uint16 | R | 周期 | 累计进入回滚次数
+tRadarDelay | uint16 | RW | 变化 | 雷达延迟确认时间（s），15/30/60/120/300 五档
+tScan | uint16 | R | 周期 | 雷达实测单次扫描时长（ms），模组标定值
+wVerify / nLeave / tLeave | uint16/8/16 | RW | 变化 | 校验窗口 / 离开判决次数 / 无人确认延时
+pirSens / radarSens | uint8 | RW | 变化 | 灵敏度档位 1–5
+能量与电源
+powerSource | enum | R | 变化 | HARVEST / USB_CHARGING / USB_ONLINE
+energyLevel | uint8 | R | 变化 | 5 级能量档位 L1–L5
+soc / vcap / pHarvest | uint8/16/16 | R | 变化/周期 | 荷电 % / 超容电压 mV / 采集功率 µW
+capUv | enum | R | 变化 | NORMAL ≥2.7 V / WARN 2.5–2.7 V / UV_PROTECT <2.5 V
+capHealth / batHealth | uint8 | R | 周期 | 超容 / 电池健康度 0–100
+batStatus | enum | R | 变化 | 未接入 / 待机 / 供电中 / 低电 / 耗尽 / 异常
+vbat / batLife / batIn | 16/8/bool | R | 周期/变化 | 电池电压 mV / 剩余寿命月 / 是否切入
+protState | bitmap | R | 变化 | 保护状态位：欠压 / 电池耗尽 / 过流 / 过温
+bootCause | enum | R | 上电时 | POWER_SWITCH_ON / WATCHDOG / POWER_RECOVER / SOFT_RESET
+factoryId | string | R | 上电时 | 产线写入的身份信息（只读），用于三重一致性比对
+swState | bool | R | 上电时 | 开关状态回读（仅 ON 时有意义）
+光照
+lux / luxAvgDay | uint16 | R | 变化/周期 | 当前照度（最小/最大/均值）/ 日均照度
+daylightMode | enum | RW | 变化 | OFF / 免开灯 / 降频
+luxDelta | int16 | R | 校验时 | 开灯响应校验的照度变化量（lux）
+lightFaultCnt | uint16 | R | 周期 | 累计"开灯无响应"判定次数
+安装、身份与通信
+mountMode / tiltDeg | enum/int8 | RW | 变化 | 顶装 / 侧装 / 斜装，及倾角
+locCode / whitelistState | string/enum | RW | 变化 | App 录入的四级位置码 / 白名单状态
+wWake | uint16 | RW | 变化 | 唤醒窗口 ms（100–500）
+reportCycle / reportBatchMax | enum/8 | RW | 变化 | 聚合周期 / 单次条数上限
+clockSkew | int16 | R | 每次校时 | 本次校时修正量 ms
+6.3 服务清单（11 项）
+服务 | 优先级 | 入参 / 出参
+checkLightResponse | P1 | 入：T_check、期望照度增量；出：实测 luxDelta、判定结果
+P1
+setReportPolicy | P0 | 入：事件 ID 列表 + 三通道参数（本地广播开关与是否需灯确认、本地重播次数、父节点上行方式、云端上报方式、聚合周期、条数上限、重传次数、启用状态）或模板 ID；出：逐条生效确认含"实际执行值"
+P0
+enterMaintenance | P0 | 入：时长（≤30 min）、鉴权码；出：长唤醒窗口开启确认
+P0
+bindLocation | P0 | 入：镭雕码（型号+MAC+批次+日期+hwVer）、四级位置、姿态、倾角；出：白名单校验结果
+P0
+startCalibration | P0 | 入：通道、时长；出：标定结果码
+P0
+setMountMode | P0 | 入：姿态、倾角；出：生效确认
+P0
+setFusionParams | P0 | 入：wVerify、tRadarDelay、nLeave、tLeave
+P0
+setWakePlan | P0 | 入：唤醒窗口、周期、基准时刻
+P0
+setDaylightPolicy | P1 | 入：免开灯阈值、降频档、滞回、开灯校验阈值
+P1
+armSecurity | P1 | 入：布防状态、时段、滞留阈值
+P1
+readDiagSnapshot | P1 | 入：无；出：通道/电源/照度/最近 8 条事件/回滚次数/当前策略摘要
+P1
